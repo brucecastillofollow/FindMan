@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h1>Request details</h1>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="muted small">ID</div>
+          <div><code>{{ job.id }}</code></div>
+        </div>
+        <div>
+          <div class="muted small">Status</div>
+          <div><span class="badge badge-{{ job.status }}">{{ job.status }}</span></div>
+        </div>
+      </div>
+
+      <div class="muted small">Progress</div>
+      {% set total = job.progress_total or 0 %}
+      {% set done = job.progress_done or 0 %}
+      {% set pct = (done / total * 100) if total else 0 %}
+      <div class="progress"><div class="progress-bar" style="width: {{ pct }}%"></div></div>
+      <div class="muted small">{{ done }}/{{ total }} ({{ "%.0f"|format(pct) }}%)</div>
+
+      <div class="row">
+        <div>
+          <div class="muted small">Found contacts</div>
+          <div><strong>{{ job.found_contacts }}</strong></div>
+        </div>
+        <div>
+          <div class="muted small">Message</div>
+          <div class="muted">{{ job.message }}</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <form method="post" action="/jobs/{{ job.id }}/pause" class="inline">
+          <button class="button" {% if job.status != 'RUNNING' %}disabled{% endif %}>Pause</button>
+        </form>
+        <form method="post" action="/jobs/{{ job.id }}/resume" class="inline">
+          <button class="button primary" {% if job.status != 'PAUSED' %}disabled{% endif %}>Resume</button>
+        </form>
+        <form method="post" action="/jobs/{{ job.id }}/cancel" class="inline">
+          <button class="button danger" {% if job.status in ['COMPLETED','FAILED','CANCELLED'] %}disabled{% endif %}>Cancel</button>
+        </form>
+        <form method="post" action="/jobs/{{ job.id }}/delete" class="inline" onsubmit="return confirm('Delete this request?')">
+          <button class="button danger">Delete</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="muted small">Requirements</div>
+      <pre class="pre">{{ job.requirements }}</pre>
+
+      {% if job.source_urls %}
+        <div class="muted small">Seed URLs</div>
+        <ul class="list">
+          {% for u in job.source_urls %}
+            <li><a href="{{ u }}" target="_blank" rel="noreferrer">{{ u }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <div class="muted small">Stats</div>
+      <ul class="list">
+        <li>Total: <strong>{{ stats.total }}</strong></li>
+        <li>Complete (name+phone+email): <strong>{{ stats.complete }}</strong></li>
+        <li>Emailed: <strong>{{ stats.emailed }}</strong></li>
+        <li>Called: <strong>{{ stats.called }}</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Contacts</h2>
+
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>LinkedIn</th>
+          <th>Other</th>
+          <th>Complete</th>
+          <th>Emailed</th>
+          <th>Called</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in contacts %}
+          <tr>
+            <td><code>{{ c.id }}</code></td>
+            <td>{{ c.name or '' }}</td>
+            <td>{{ c.phone or '' }}</td>
+            <td>{{ c.email or '' }}</td>
+            <td>
+              {% if c.linkedin_url %}
+                <a href="{{ c.linkedin_url }}" target="_blank" rel="noreferrer">link</a>
+              {% endif %}
+            </td>
+            <td>
+              {% for p in c.other_profiles %}
+                <a href="{{ p }}" target="_blank" rel="noreferrer">profile</a>{% if not loop.last %}, {% endif %}
+              {% endfor %}
+            </td>
+            <td>
+              {% if c.is_complete %}
+                <span class="badge badge-COMPLETED">yes</span>
+              {% else %}
+                <span class="badge badge-PAUSED">no</span>
+              {% endif %}
+            </td>
+            <td class="muted small">{{ c.emailed_at or '' }}</td>
+            <td class="muted small">{{ c.called_at or '' }}</td>
+            <td>
+              <a class="button" href="/contacts/{{ c.id }}/edit">Edit</a>
+              <form method="post" action="/contacts/{{ c.id }}/mark_emailed" class="inline">
+                <button class="button">Mark emailed</button>
+              </form>
+              <form method="post" action="/contacts/{{ c.id }}/mark_called" class="inline">
+                <button class="button">Mark called</button>
+              </form>
+              <form method="post" action="/contacts/{{ c.id }}/send_email" class="inline">
+                <button class="button primary">Send email</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        {% if not contacts %}
+          <tr><td colspan="10" class="muted">No contacts yet.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Latest logs</h2>
+  <div class="card">
+    <ul class="list">
+      {% for lg in logs %}
+        <li><span class="muted small">{{ lg.created_at }} [{{ lg.level }}]</span> {{ lg.message }}</li>
+      {% endfor %}
+      {% if not logs %}
+        <li class="muted">No logs.</li>
+      {% endif %}
+    </ul>
+  </div>
+
+{% endblock %}

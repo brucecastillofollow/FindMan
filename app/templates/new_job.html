@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h1>New request</h1>
+
+  <div class="card">
+    <form method="post" action="/jobs" class="form">
+      <label>
+        Requirements
+        <textarea name="requirements" rows="5" required placeholder="Example: Find sales leads for SaaS companies in Singapore…"></textarea>
+      </label>
+
+      <label>
+        Provider
+        <select name="provider_key">
+          <option value="mock">mock (demo)</option>
+          <option value="url_extract">url_extract (extract from URLs you provide)</option>
+        </select>
+        <div class="muted small">
+          Note: This demo app does not perform web-wide searching/scraping. Only pasted URLs are processed.
+        </div>
+      </label>
+
+      <label>
+        Seed URLs (one per line, optional)
+        <textarea name="source_urls" rows="5" placeholder="https://example.com/contact\nhttps://example.com/about"></textarea>
+      </label>
+
+      <label>
+        Mock: number of demo contacts
+        <input type="number" name="mock_count" min="1" max="500" value="10" />
+      </label>
+
+      <fieldset class="fieldset">
+        <legend>Email template (optional)</legend>
+        <label>
+          Subject template
+          <input type="text" name="email_subject_template" value="Hello {name}" />
+          <div class="muted small">Placeholders: <code>{name}</code>, <code>{requirements}</code></div>
+        </label>
+        <label>
+          Body template
+          <textarea name="email_body_template" rows="6">Hi {name},
+
+I’m reaching out regarding: {requirements}
+
+Regards,
+</textarea>
+        </label>
+      </fieldset>
+
+      <div class="actions">
+        <button class="button primary" type="submit">Create & run</button>
+        <a class="button" href="/dashboard">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

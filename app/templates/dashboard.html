@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h1>Dashboard</h1>
+
+  <p class="muted">
+    This page polls every 2 seconds for progress updates.
+  </p>
+
+  <div class="card">
+    <table class="table" id="jobs-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Found</th>
+          <th>Message</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="jobs-tbody">
+        <tr><td colspan="6" class="muted">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    function esc(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function progressBar(job) {
+      const total = job.progress_total || 0;
+      const done = job.progress_done || 0;
+      const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+      return `
+        <div class="progress">
+          <div class="progress-bar" style="width:${pct}%"></div>
+        </div>
+        <div class="muted small">${done}/${total} (${pct}%)</div>
+      `;
+    }
+
+    function actions(job) {
+      const id = job.id;
+      const status = job.status;
+      let buttons = `
+        <a class="button" href="/jobs/${id}">Details</a>
+      `;
+
+      if (status === "RUNNING") {
+        buttons += `
+          <form method="post" action="/jobs/${id}/pause" class="inline"><button class="button">Pause</button></form>
+          <form method="post" action="/jobs/${id}/cancel" class="inline"><button class="button danger">Cancel</button></form>
+        `;
+      } else if (status === "PAUSED") {
+        buttons += `
+          <form method="post" action="/jobs/${id}/resume" class="inline"><button class="button primary">Resume</button></form>
+          <form method="post" action="/jobs/${id}/cancel" class="inline"><button class="button danger">Cancel</button></form>
+        `;
+      } else if (status === "PENDING") {
+        buttons += `
+          <form method="post" action="/jobs/${id}/cancel" class="inline"><button class="button danger">Cancel</button></form>
+        `;
+      }
+
+      buttons += `
+        <form method="post" action="/jobs/${id}/delete" class="inline" onsubmit="return confirm('Delete this request?')">
+          <button class="button danger">Delete</button>
+        </form>
+      `;
+      return buttons;
+    }
+
+    function row(job) {
+      return `
+        <tr>
+          <td><code>${esc(job.id.slice(0, 8))}</code></td>
+          <td><span class="badge badge-${esc(job.status)}">${esc(job.status)}</span></td>
+          <td>${progressBar(job)}</td>
+          <td><strong>${esc(job.found_contacts)}</strong></td>
+          <td class="muted">${esc(job.message || "")}</td>
+          <td>${actions(job)}</td>
+        </tr>
+      `;
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/jobs', { cache: 'no-store' });
+        const jobs = await res.json();
+        const tbody = document.getElementById('jobs-tbody');
+        if (!jobs.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="muted">No requests yet. <a href="/jobs/new">Create one</a>.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = jobs.map(row).join('');
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    poll();
+    setInterval(poll, 2000);
+  </script>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h1>Edit contact</h1>
+  <p class="muted">Job: <a href="/jobs/{{ contact.job_id }}"><code>{{ contact.job_id }}</code></a></p>
+
+  <div class="card">
+    <form method="post" action="/contacts/{{ contact.id }}/edit" class="form">
+      <label>
+        Name
+        <input type="text" name="name" value="{{ contact.name or '' }}" />
+      </label>
+      <label>
+        Phone
+        <input type="text" name="phone" value="{{ contact.phone or '' }}" />
+      </label>
+      <label>
+        Email
+        <input type="email" name="email" value="{{ contact.email or '' }}" />
+      </label>
+      <label>
+        LinkedIn URL
+        <input type="url" name="linkedin_url" value="{{ contact.linkedin_url or '' }}" />
+      </label>
+      <label>
+        Other profiles (one per line)
+        <textarea name="other_profiles" rows="5">{% for p in contact.other_profiles %}{{ p }}
+{% endfor %}</textarea>
+      </label>
+
+      <div class="actions">
+        <button class="button primary" type="submit">Save</button>
+        <a class="button" href="/jobs/{{ contact.job_id }}">Back</a>
+      </div>
+    </form>
+  </div>
+{% endblock %}

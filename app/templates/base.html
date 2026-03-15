@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{ title or "FindMan" }}</title>
+    <link rel="stylesheet" href="{{ request.url_for('static', path='styles.css') }}" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="brand"><a href="/dashboard">FindMan</a></div>
+        <nav class="nav">
+          <a href="/dashboard">Dashboard</a>
+          <a class="primary" href="/jobs/new">New request</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer container">
+      <div class="muted">Demo scaffold. Use only with lawful data sources and consent.</div>
+    </footer>
+  </body>
+</html>
